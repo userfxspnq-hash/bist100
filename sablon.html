@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIST 100 Değerleme</title>
+<style>
+:root{color-scheme:light dark;--zemin:#f6f7f8;--yuzey:#fff;--grup:#e9eef1;--yazi:#17212b;--soluk:#5b6873;--cizgi:#d9dfe3;--vurgu:#0b5c75;--arti:#14713d;--eksi:#b3261e}
+@media(prefers-color-scheme:dark){:root{--zemin:#11171c;--yuzey:#182027;--grup:#222d35;--yazi:#e6ebee;--soluk:#9aa8b2;--cizgi:#2d3942;--vurgu:#74c3dc;--arti:#6fce95;--eksi:#ff9a90}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--zemin);color:var(--yazi);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1320px;margin:auto;padding:24px 16px 48px}
+h1{font-size:26px;margin:0}
+.alt{color:var(--soluk);margin:4px 0 18px}
+.uyari{border:1px solid var(--eksi);border-radius:6px;padding:10px 14px;margin:0 0 16px}
+.arac{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+input[type=search],select{font:inherit;color:inherit;background:var(--yuzey);border:1px solid var(--cizgi);border-radius:6px;padding:8px 10px;max-width:100%}
+input[type=search]{width:230px}
+label{display:flex;gap:6px;align-items:center}
+a{color:var(--vurgu)}
+.arac a{margin-left:auto}
+:focus-visible{outline:2px solid var(--vurgu);outline-offset:1px}
+.kutu{overflow:auto;max-height:82vh;background:var(--yuzey);border:1px solid var(--cizgi);border-radius:8px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--cizgi)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--yuzey);z-index:1}
+thead th{position:sticky;top:0;background:var(--yuzey);z-index:2;padding:0}
+thead th:first-child{z-index:3}
+thead button{all:unset;box-sizing:border-box;width:100%;padding:10px;cursor:pointer;font-weight:600;font-size:13px}
+thead button:hover{color:var(--vurgu)}
+thead button:focus-visible{outline:2px solid var(--vurgu);outline-offset:-3px}
+tr.grup td{background:var(--grup);font-weight:600}
+.ad{display:block;color:var(--soluk);font-size:12px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.arti{color:var(--arti)}.eksi{color:var(--eksi)}.yok{color:var(--soluk)}
+.fark{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+section{max-width:75ch;margin-top:28px}
+h2{font-size:18px;margin:0 0 8px}
+li{margin:5px 0}
+@media(max-width:600px){.arac a{margin-left:0}.ad{max-width:110px}}
+</style>
+</head>
+<body>
+<main>
+<h1>BIST 100 Değerleme</h1>
+<p class="alt" id="alt"></p>
+<div id="uyari"></div>
+<div class="arac">
+  <input type="search" id="ara" placeholder="Hisse veya şirket ara" aria-label="Hisse veya şirket ara">
+  <select id="sektor" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
+  <label><input type="checkbox" id="grupla" checked> Sektörlere göre grupla</label>
+  <a href="bist100.csv" download>Excel için indir (CSV)</a>
+</div>
+<div class="kutu" tabindex="0" role="region" aria-label="Değerleme tablosu">
+<table><thead><tr id="baslik"></tr></thead><tbody id="govde"></tbody></table>
+</div>
+<section>
+<h2>Nasıl hesaplanıyor?</h2>
+<ul>
+<li><b>F/K:</b> piyasa değeri ÷ son 12 ayın ana ortaklık net kârı. Şirket zarardaysa “zarar” yazar.</li>
+<li><b>PD/DD:</b> piyasa değeri ÷ son bilançodaki ana ortaklık özkaynağı.</li>
+<li><b>FD/FAVÖK:</b> (piyasa değeri + net borç) ÷ son 12 ay FAVÖK. Banka, sigorta ve finans faaliyeti ağırlıklı şirketlerde anlamlı olmadığı için boştur.</li>
+<li><b>Piyasa değeri</b> şirketin tüm pay gruplarını kapsar. Bu yüzden ISCTR ve KRDMD gibi birden çok pay grubu olan hisselerde oranlar başka sitelerden farklı olabilir.</li>
+<li><b>ROE:</b> son 12 ay net kâr ÷ son özkaynak. <b>Net borç/FAVÖK</b> eksiyse şirketin nakdi borcundan fazladır.</li>
+<li><b>Sektör satırları</b> medyandır, zarar eden şirketler F/K medyanına girmez. <b>F/K farkı</b>, hissenin F/K’sının sektör medyanından yüzde kaç uzak olduğunu gösterir ve en az 3 kârlı şirketi olan sektörlerde hesaplanır.</li>
+<li><b>Noktalı altı çizili</b> oranlar TradingView’ın değerinden %25’ten fazla ayrışıyor. Üzerine gelince iki değer de görünür.</li>
+<li><b>Enflasyon muhasebesi:</b> geçmiş dönemler farklı alım gücüyle raporlandığı için son 12 ay toplamları yaklaşıktır.</li>
+<li><b>Dönem</b> şirketin mali yılına göredir. Spor kulüplerinde mali yıl takvim yılından farklıdır.</li>
+</ul>
+<p class="alt">Kaynaklar: İş Yatırım (bilanço, sektör), TradingView (endeks listesi, fiyat, piyasa değeri, temettü verimi). Yatırım tavsiyesi değildir.</p>
+</section>
+</main>
+<script>
+const V = /*VERI*/null;
+const $ = id => document.getElementById(id);
+const say = (d, h) => d.toLocaleString('tr-TR', {minimumFractionDigits: h, maximumFractionDigits: h});
+const med = l => { l = l.filter(x => x != null).sort((a, b) => a - b); const n = l.length; return n ? (l[(n - 1) >> 1] + l[n >> 1]) / 2 : null; };
+const kacis = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+const YOK = '<span class="yok">–</span>';
+
+const sektorler = {};
+for (const s of V.satirlar) (sektorler[s.sektor] ??= []).push(s);
+const medyan = {};
+for (const [ad, l] of Object.entries(sektorler)) {
+  medyan[ad] = {pd: l.reduce((t, s) => t + s.pd, 0)};
+  for (const k of ['degisim', 'fk', 'pddd', 'fdfavok', 'pdsatis', 'roe', 'nbfavok', 'temettu']) medyan[ad][k] = med(l.map(s => s[k]));
+  const yeterli = l.filter(s => s.fk != null).length >= 3;
+  for (const s of l) s.fkfark = yeterli && s.fk != null ? (s.fk / medyan[ad].fk - 1) * 100 : null;
+}
+
+const renkli = (d, h) => d == null ? YOK : `<span class="${d > 0 ? 'arti' : d < 0 ? 'eksi' : ''}">${d > 0 ? '+' : ''}${say(d, h)}</span>`;
+const duz = (d, h) => d == null ? YOK : say(d, h);
+function oran(d, tv, h) {
+  if (d == null) return YOK;
+  return tv && Math.abs(d / tv - 1) > .25 ? `<span class="fark" tabindex="0" title="Bizim hesap: ${say(d, h)} · TradingView: ${say(tv, h)}">${say(d, h)}</span>` : say(d, h);
+}
+const K = [
+  ['kod', 'Hisse', null],
+  ['fiyat', 'Fiyat', s => duz(s.fiyat, 2)],
+  ['degisim', 'Gün %', s => renkli(s.degisim, 2)],
+  ['pd', 'PD (mlr TL)', s => duz(s.pd / 1e9, 1)],
+  ['fk', 'F/K', s => s.netkar != null && s.netkar <= 0 ? '<span class="yok">zarar</span>' : oran(s.fk, s.tvfk, 1)],
+  ['fkfark', 'F/K farkı %', s => s.fkfark == null ? YOK : (s.fkfark > 0 ? '+' : '') + say(s.fkfark, 0)],
+  ['pddd', 'PD/DD', s => oran(s.pddd, s.tvpddd, 2)],
+  ['fdfavok', 'FD/FAVÖK', s => duz(s.fdfavok, 1)],
+  ['pdsatis', 'PD/Satış', s => duz(s.pdsatis, 2)],
+  ['roe', 'ROE %', s => duz(s.roe, 1)],
+  ['nbfavok', 'Net borç/FAVÖK', s => duz(s.nbfavok, 1)],
+  ['temettu', 'Temettü %', s => duz(s.temettu, 1)],
+  ['donem', 'Dönem', s => s.donem ?? ''],
+];
+let sira = 'pd', yon = -1;
+
+$('baslik').innerHTML = K.map(([k, ad]) => `<th scope="col" data-k="${k}"><button>${ad}<span></span></button></th>`).join('');
+$('baslik').onclick = e => {
+  const th = e.target.closest('th'); if (!th) return;
+  const k = th.dataset.k;
+  if (k === sira) yon = -yon; else { sira = k; yon = ['pd', 'degisim', 'roe', 'temettu', 'fiyat'].includes(k) ? -1 : 1; }
+  ciz();
+};
+function sirala(l) {
+  return [...l].sort((a, b) => {
+    const x = a[sira], y = b[sira];
+    if (x == null || y == null) return (x == null) - (y == null);
+    return yon * (typeof x === 'string' ? x.localeCompare(y, 'tr') : x - y);
+  });
+}
+const satir = s => '<tr>' + K.map(([k, , f]) => f ? `<td>${f(s)}</td>` : `<td><b>${kacis(s.kod)}</b><span class="ad" title="${kacis(s.ad)}">${kacis(s.ad)}</span></td>`).join('') + '</tr>';
+function grupSatiri(ad) {
+  const m = {...medyan[ad], fiyat: null, donem: ''};
+  return '<tr class="grup">' + K.map(([k, , f]) => !f ? `<td>${kacis(ad)} (${sektorler[ad].length})</td>` : ['fiyat', 'fkfark', 'donem'].includes(k) ? '<td></td>' : `<td>${f(m)}</td>`).join('') + '</tr>';
+}
+function ciz() {
+  const q = $('ara').value.trim().toLocaleLowerCase('tr'), sec = $('sektor').value;
+  const uygun = V.satirlar.filter(s => (!sec || s.sektor === sec) && (!q || (s.kod + ' ' + s.ad).toLocaleLowerCase('tr').includes(q)));
+  let h = '';
+  if ($('grupla').checked) {
+    for (const ad of Object.keys(sektorler).sort((a, b) => a.localeCompare(b, 'tr'))) {
+      const l = uygun.filter(s => s.sektor === ad);
+      if (l.length) h += grupSatiri(ad) + sirala(l).map(satir).join('');
+    }
+  } else h = sirala(uygun).map(satir).join('');
+  $('govde').innerHTML = h || `<tr><td colspan="${K.length}">Eşleşen hisse yok.</td></tr>`;
+  for (const th of $('baslik').children) {
+    const secili = th.dataset.k === sira;
+    th.setAttribute('aria-sort', secili ? (yon > 0 ? 'ascending' : 'descending') : 'none');
+    th.querySelector('span').textContent = secili ? (yon > 0 ? ' ▲' : ' ▼') : '';
+  }
+}
+$('sektor').innerHTML += Object.keys(sektorler).sort((a, b) => a.localeCompare(b, 'tr')).map(a => `<option>${kacis(a)}</option>`).join('');
+$('ara').oninput = $('sektor').onchange = $('grupla').onchange = ciz;
+
+const gun = new Date(V.tarih + 'T18:10:00+03:00');
+$('alt').textContent = `${gun.toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', year: 'numeric', weekday: 'long'})} fiyatları · ${V.satirlar.length} hisse · son güncelleme ${V.guncelleme}`;
+const uyarilar = [];
+if (Date.now() - gun > 5 * 864e5) uyarilar.push('Bu veriler 5 günden eski. Otomatik güncelleme çalışmamış olabilir, veri/gunluk.log dosyasına bakın.');
+if (V.eksik.length) uyarilar.push('Bilançosu alınamadığı için tabloda olmayanlar: ' + V.eksik.join(', '));
+if (V.eski.length) uyarilar.push('Bilançosu bugün kontrol edilemeyen, son kayıtlı bilançoyla hesaplananlar: ' + V.eski.join(', '));
+$('uyari').innerHTML = uyarilar.map(u => `<p class="uyari">${kacis(u)}</p>`).join('');
+ciz();
+</script>
+</body>
+</html>
