@@ -3,12 +3,15 @@ name: Günlük güncelleme
 on:
   schedule:
     - cron: "45 15 * * 1-5" # Türkiye saatiyle hafta içi 18:45
+    - cron: "30 19 * * 1-5" # 22:30, akşam açıklanan bilançolar için
+    - cron: "0 7 * * 6" # Cumartesi 10:00, cuma gecesi açıklananlar için
   workflow_dispatch:
 
 permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: guncelleme
@@ -34,6 +37,11 @@ jobs:
           git add veri
           git diff --cached --quiet || git commit -m "Günlük veri"
           git push
+      - name: Yeni bilanço varsa haber ver
+        if: hashFiles('bildirim.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --repo "$GITHUB_REPOSITORY" --title "$(head -n 1 bildirim.md)" --body-file bildirim.md
       - name: Yayın klasörünü hazırla
         run: mkdir site && cp index.html bist100.csv site/
       - uses: actions/upload-pages-artifact@v3
