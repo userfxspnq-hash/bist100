@@ -100,12 +100,31 @@ def yaz(yol, metin, kodlama="utf-8"):
 
 def piyasa_verisi():
     sutunlar = ["name", "close", "change", "market_cap_basic", "dividends_yield_current",
-                "time", "price_earnings_ttm", "price_book_fq", "description"]
+                "time", "price_earnings_ttm", "price_book_fq", "description",
+                "total_shares_outstanding"]
     yanit = json.loads(indir("https://scanner.tradingview.com/turkey/scan", {
         "symbols": {"symbolset": ["SYML:BIST;XU100"]}, "columns": sutunlar, "range": [0, 200]}))
     hisseler = [dict(zip(sutunlar, satir["d"])) for satir in yanit["data"]]
     if not 90 <= len(hisseler) <= 110:
         raise RuntimeError(f"BIST 100 listesi beklenmedik uzunlukta: {len(hisseler)}")
+    return piyasa_degeri_duzelt(hisseler)
+
+
+def piyasa_degeri_duzelt(hisseler):
+    """Kaynak piyasa değerini bir süre önceki kapanışla verir, o durumda bugünün fiyatına çevirir.
+
+    Hangi fiyatın kullanıldığı, pay sayısı uyan şirketlerin çoğunluğuna bakılarak anlaşılır.
+    """
+    bugun = dun = 0
+    for p in hisseler:
+        if p["total_shares_outstanding"] and abs(p["change"] or 0) > 0.3:
+            oran = p["market_cap_basic"] / p["total_shares_outstanding"] / p["close"]
+            bugun += abs(oran - 1) < 0.001
+            dun += abs(oran * (1 + p["change"] / 100) - 1) < 0.001
+    if dun > bugun:
+        log.info("Piyasa değerleri önceki kapanıştan bugünün fiyatına çevrildi")
+        for p in hisseler:
+            p["market_cap_basic"] *= 1 + (p["change"] or 0) / 100
     return hisseler
 
 
