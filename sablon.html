@@ -36,6 +36,39 @@ tr.grup td{background:var(--grup);font-weight:600}
 section{max-width:75ch;margin-top:28px}
 h2{font-size:18px;margin:0 0 8px}
 li{margin:5px 0}
+.sekme{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--cizgi);margin-bottom:14px}
+.sekme button{font:inherit;color:var(--soluk);background:none;border:0;border-bottom:3px solid transparent;padding:9px 12px;cursor:pointer}
+.sekme button[aria-pressed=true]{color:var(--yazi);border-color:var(--vurgu);font-weight:600}
+details.filtre{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:600}
+.alanlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 14px;margin:12px 0}
+.alanlar label{display:block;font-size:13px;color:var(--soluk)}
+.alanlar input{display:block;width:100%;font:inherit;color:var(--yazi);background:var(--zemin);border:1px solid var(--cizgi);border-radius:6px;padding:7px 9px;margin-top:3px}
+.secim{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.duz{font:inherit;color:var(--vurgu);background:none;border:1px solid var(--cizgi);border-radius:6px;padding:6px 12px;cursor:pointer}
+.rozet{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;margin-left:6px;background:var(--vurgu);color:var(--yuzey)}
+.rozet.yeni{background:none;color:var(--vurgu);border:1px solid var(--vurgu)}
+.haber{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:8px;padding:10px 14px;margin:0 0 14px}
+.haber ul{margin:6px 0 0;padding-left:20px}
+.ozelbaslik{font-size:17px;margin:22px 0 8px}
+.ozelbaslik:first-child{margin-top:0}
+#ozel .kutu,#lider .kutu{max-height:none}
+#ozel th,#lider th{position:static;font-size:13px;padding:9px 10px}
+#ozel th:first-child,#lider th:first-child{position:sticky;left:0}
+.ac{all:unset;cursor:pointer;font-weight:700;color:var(--vurgu)}
+.ac:hover{text-decoration:underline}
+.ac:focus-visible{outline:2px solid var(--vurgu);outline-offset:2px}
+dialog{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--cizgi);border-radius:10px;background:var(--yuzey);color:var(--yazi)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+.dbas{position:sticky;top:0;background:var(--yuzey);display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:16px 18px 12px;border-bottom:1px solid var(--cizgi);z-index:2}
+.dbas p{margin:2px 0 0;color:var(--soluk)}
+.dic{padding:4px 18px 20px}
+.dic h3{font-size:16px;margin:20px 0 8px}
+.dic table th,.dic table td{white-space:normal}
+.kap{list-style:none;margin:0;padding:0}
+.kap li{padding:9px 0;margin:0;border-bottom:1px solid var(--cizgi);overflow-wrap:anywhere}
+.kap small{display:block;color:var(--soluk)}
+[hidden]{display:none!important}
 @media(max-width:600px){.arac a{margin-left:0}.ad{max-width:110px}}
 </style>
 </head>
@@ -44,18 +77,59 @@ li{margin:5px 0}
 <h1>BIST 100 Değerleme</h1>
 <p class="alt" id="alt"></p>
 <div id="uyari"></div>
+<div id="haber"></div>
+<div class="sekme" role="group" aria-label="Görünüm">
+  <button data-g="tablo" aria-pressed="true">Değerleme</button>
+  <button data-g="lider" aria-pressed="false">Sektör liderleri</button>
+  <button data-g="ozel" aria-pressed="false">Sektöre özel oranlar</button>
+</div>
 <div class="arac">
   <input type="search" id="ara" placeholder="Hisse veya şirket ara" aria-label="Hisse veya şirket ara">
   <select id="sektor" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
-  <label><input type="checkbox" id="grupla" checked> Sektörlere göre grupla</label>
+  <label id="gruplaEt"><input type="checkbox" id="grupla" checked> Sektörlere göre grupla</label>
   <a href="bist100.csv" download>Excel için indir (CSV)</a>
 </div>
+<details class="filtre" id="filtre">
+  <summary>Filtreler<span id="filtreSayi"></span></summary>
+  <div class="alanlar" id="alanlar"></div>
+  <div class="secim">
+    <label><input type="checkbox" id="yalnizLider"> Yalnız sektör liderleri</label>
+    <label><input type="checkbox" id="yalnizKar"> Yalnız kâr edenler</label>
+    <label><input type="checkbox" id="yalnizUcuz"> F/K’sı sektör medyanının altında</label>
+    <button type="button" class="duz" id="temizle">Filtreleri temizle</button>
+  </div>
+</details>
+<p class="alt" id="sonuc" role="status"></p>
+<div id="ozel" hidden></div>
+<div id="lider" hidden></div>
+<div id="tablo">
 <div class="kutu" tabindex="0" role="region" aria-label="Değerleme tablosu">
 <table><thead><tr id="baslik"></tr></thead><tbody id="govde"></tbody></table>
 </div>
+</div>
+<section>
+<h2>Sektör lideri nasıl seçiliyor?</h2>
+<ul>
+<li>Her şirkete beş kriterde sektör içindeki sırasına göre 0 ile 100 arası puan verilir, ağırlıklı ortalaması alınır.</li>
+<li><b>Büyüklük (%25):</b> satışlar. Bankada, holdingde ve GYO’da toplam aktif, sigortada brüt prim.</li>
+<li><b>Kârlılık (%25):</b> ROE.</li>
+<li><b>Verimlilik (%20):</b> FAVÖK marjı. Bankada gider/gelir, sigortada teknik kâr/prim, holdingde aktif kârlılığı.</li>
+<li><b>Büyüme (%15):</b> bu yılki satışın geçen yılın aynı dönemine göre artışı. Bankada faaliyet geliri, sigortada prim, holding ve GYO’da özkaynağın yıl başından bu yana artışı. Hepsi enflasyondan arındırılmıştır.</li>
+<li><b>Sağlamlık (%15):</b> net borç ÷ özkaynak. Bankada, sigortada ve holdingde özkaynak ÷ aktif.</li>
+<li>Lider olmak için son 12 ayda kâr etmek ve en az dört kriterde verisi olmak gerekir. Finans kolu büyük olduğu için FAVÖK’ü hesaplanmayan şirketler (TOASO gibi) bu yüzden puan almaz.</li>
+<li>Hissenin ucuz ya da pahalı olması puana girmez: lider, sektörün en güçlü şirketidir, “al” demek değildir. İki şirketli sektörlerde sonuç yalnızca ikisinin karşılaştırmasıdır.</li>
+</ul>
+</section>
+<section>
+<h2>Sektöre özel oranlar</h2>
+<ul id="oranAciklama"></ul>
+<p class="alt">Bilançoda bulunmadığı için olmayanlar: bankalarda takipteki kredi oranı ve sermaye yeterliliği, perakendede benzer mağaza büyümesi, savunma ve inşaatta bekleyen sipariş, çimento ve çelikte ton başına FAVÖK, holdinglerde net aktif değer.</p>
+</section>
 <section>
 <h2>Nasıl hesaplanıyor?</h2>
 <ul>
+<li><b>Hisse koduna</b> tıklayınca şirketin son 1 haftalık KAP bildirimleri ve sektörüyle karşılaştırması açılır. Liste, sayfanın son güncellendiği ana kadardır.</li>
+<li><b>Sektörler</b> toplam piyasa değerine göre büyükten küçüğe dizilir.</li>
 <li><b>F/K:</b> piyasa değeri ÷ son 12 ayın ana ortaklık net kârı. Şirket zarardaysa “zarar” yazar.</li>
 <li><b>PD/DD:</b> piyasa değeri ÷ son bilançodaki ana ortaklık özkaynağı.</li>
 <li><b>FD/FAVÖK:</b> (piyasa değeri + net borç) ÷ son 12 ay FAVÖK. Banka, sigorta ve finans faaliyeti ağırlıklı şirketlerde anlamlı olmadığı için boştur.</li>
@@ -63,12 +137,13 @@ li{margin:5px 0}
 <li><b>ROE:</b> son 12 ay net kâr ÷ son özkaynak. <b>Net borç/FAVÖK</b> eksiyse şirketin nakdi borcundan fazladır.</li>
 <li><b>Sektör satırları</b> medyandır, zarar eden şirketler F/K medyanına girmez. <b>F/K farkı</b>, hissenin F/K’sının sektör medyanından yüzde kaç uzak olduğunu gösterir ve en az 3 kârlı şirketi olan sektörlerde hesaplanır.</li>
 <li><b>Noktalı altı çizili</b> oranlar TradingView’ın değerinden %25’ten fazla ayrışıyor. Üzerine gelince iki değer de görünür.</li>
-<li><b>Enflasyon muhasebesi:</b> geçmiş dönemler farklı alım gücüyle raporlandığı için son 12 ay toplamları yaklaşıktır.</li>
+<li><b>Enflasyon muhasebesi:</b> yapan şirketlerde son 12 ayın tamamı son bilançonun alım gücündedir. Bilançosunu dövizle tutan THYAO, PGSUS, EREGL gibi şirketlerde kaynağın geçen yıla uyguladığı enflasyon düzeltmesi geri alınır, bu yüzden F/K’ları İş Yatırım’dakinden yüksek çıkar.</li>
 <li><b>Dönem</b> şirketin mali yılına göredir. Spor kulüplerinde mali yıl takvim yılından farklıdır.</li>
 </ul>
-<p class="alt">Kaynaklar: İş Yatırım (bilanço, sektör), TradingView (endeks listesi, fiyat, piyasa değeri, temettü verimi). Yatırım tavsiyesi değildir.</p>
+<p class="alt">Kaynaklar: İş Yatırım (bilanço, sektör), TCMB (enflasyon), KAP (bildirimler), TradingView (endeks listesi, fiyat, piyasa değeri, temettü verimi), THY ve Pegasus yatırımcı ilişkileri (yolcu trafiği). Yatırım tavsiyesi değildir.</p>
 </section>
 </main>
+<dialog id="detay" aria-labelledby="detayAd"><div id="detayIc"></div></dialog>
 <script>
 const V = /*VERI*/null;
 const $ = id => document.getElementById(id);
@@ -82,7 +157,7 @@ for (const s of V.satirlar) (sektorler[s.sektor] ??= []).push(s);
 const medyan = {};
 for (const [ad, l] of Object.entries(sektorler)) {
   medyan[ad] = {pd: l.reduce((t, s) => t + s.pd, 0)};
-  for (const k of ['degisim', 'fk', 'pddd', 'fdfavok', 'pdsatis', 'roe', 'nbfavok', 'temettu']) medyan[ad][k] = med(l.map(s => s[k]));
+  for (const k of ['degisim', 'fk', 'pddd', 'fdfavok', 'pdsatis', 'roe', 'favokmarj', 'buyume', 'nbfavok', 'temettu']) medyan[ad][k] = med(l.map(s => s[k]));
   const yeterli = l.filter(s => s.fk != null).length >= 3;
   for (const s of l) s.fkfark = yeterli && s.fk != null ? (s.fk / medyan[ad].fk - 1) * 100 : null;
 }
@@ -104,8 +179,11 @@ const K = [
   ['fdfavok', 'FD/FAVÖK', s => duz(s.fdfavok, 1)],
   ['pdsatis', 'PD/Satış', s => duz(s.pdsatis, 2)],
   ['roe', 'ROE %', s => duz(s.roe, 1)],
+  ['favokmarj', 'FAVÖK marjı %', s => duz(s.favokmarj, 1)],
+  ['buyume', 'Reel büyüme %', s => renkli(s.buyume, 0)],
   ['nbfavok', 'Net borç/FAVÖK', s => duz(s.nbfavok, 1)],
   ['temettu', 'Temettü %', s => duz(s.temettu, 1)],
+  ['puan', 'Sektör puanı', s => duz(s.puan, 0)],
   ['donem', 'Dönem', s => s.donem ?? ''],
 ];
 let sira = 'pd', yon = -1;
@@ -114,7 +192,7 @@ $('baslik').innerHTML = K.map(([k, ad]) => `<th scope="col" data-k="${k}"><butto
 $('baslik').onclick = e => {
   const th = e.target.closest('th'); if (!th) return;
   const k = th.dataset.k;
-  if (k === sira) yon = -yon; else { sira = k; yon = ['pd', 'degisim', 'roe', 'temettu', 'fiyat'].includes(k) ? -1 : 1; }
+  if (k === sira) yon = -yon; else { sira = k; yon = ['pd', 'degisim', 'roe', 'temettu', 'fiyat', 'favokmarj', 'buyume', 'puan', 'donem'].includes(k) ? -1 : 1; }
   ciz();
 };
 function sirala(l) {
@@ -124,17 +202,68 @@ function sirala(l) {
     return yon * (typeof x === 'string' ? x.localeCompare(y, 'tr') : x - y);
   });
 }
-const satir = s => '<tr>' + K.map(([k, , f]) => f ? `<td>${f(s)}</td>` : `<td><b>${kacis(s.kod)}</b><span class="ad" title="${kacis(s.ad)}">${kacis(s.ad)}</span></td>`).join('') + '</tr>';
+const YENI = new Set(V.haberler.filter(h => Date.now() - new Date(h.goruldu) < 14 * 864e5).map(h => h.kod));
+const rozet = s => (s.lider ? '<span class="rozet">Lider</span>' : '') + (YENI.has(s.kod) ? '<span class="rozet yeni">Yeni bilanço</span>' : '');
+const hisse = s => `<td><button type="button" class="ac" data-ac="${kacis(s.kod)}" aria-label="${kacis(s.kod)} ayrıntıları">${kacis(s.kod)}</button>${rozet(s)}<span class="ad" title="${kacis(s.ad)}">${kacis(s.ad)}</span></td>`;
+const satir = s => '<tr>' + K.map(([k, , f]) => f ? `<td>${f(s)}</td>` : hisse(s)).join('') + '</tr>';
 function grupSatiri(ad) {
   const m = {...medyan[ad], fiyat: null, donem: ''};
-  return '<tr class="grup">' + K.map(([k, , f]) => !f ? `<td>${kacis(ad)} (${sektorler[ad].length})</td>` : ['fiyat', 'fkfark', 'donem'].includes(k) ? '<td></td>' : `<td>${f(m)}</td>`).join('') + '</tr>';
+  return '<tr class="grup">' + K.map(([k, , f]) => !f ? `<td>${kacis(ad)} (${sektorler[ad].length})</td>` : ['fiyat', 'fkfark', 'puan', 'donem'].includes(k) ? '<td></td>' : `<td>${f(m)}</td>`).join('') + '</tr>';
+}
+const F = [['fk', 'F/K', 'en çok'], ['pddd', 'PD/DD', 'en çok'], ['fdfavok', 'FD/FAVÖK', 'en çok'], ['nbfavok', 'Net borç/FAVÖK', 'en çok'],
+  ['roe', 'ROE %', 'en az'], ['favokmarj', 'FAVÖK marjı %', 'en az'], ['buyume', 'Reel büyüme %', 'en az'], ['temettu', 'Temettü %', 'en az'], ['pd', 'Piyasa değeri (mlr TL)', 'en az'], ['puan', 'Sektör puanı', 'en az']];
+$('alanlar').innerHTML = F.map(([k, ad, y]) => `<label>${ad}, ${y}<input id="f_${k}" inputmode="decimal" autocomplete="off"></label>`).join('');
+function sinirlar() {
+  const l = [];
+  for (const [k, , y] of F) {
+    const g = $('f_' + k), ham = g.value.trim(), d = Number(ham.replace(',', '.'));
+    g.setAttribute('aria-invalid', ham !== '' && !Number.isFinite(d));
+    if (ham !== '' && Number.isFinite(d)) l.push(s => { const x = k === 'pd' ? s.pd / 1e9 : s[k]; return x != null && (y === 'en çok' ? x <= d : x >= d); });
+  }
+  if ($('yalnizLider').checked) l.push(s => s.lider);
+  if ($('yalnizKar').checked) l.push(s => s.netkar > 0);
+  if ($('yalnizUcuz').checked) l.push(s => s.fkfark != null && s.fkfark < 0);
+  return l;
+}
+let gorunum = 'tablo';
+// En büyük sektör en üstte.
+const sektorAdlari = Object.keys(sektorler).sort((a, b) => medyan[b].pd - medyan[a].pd);
+const kutu = (ad, bas, govde) => `<div class="kutu" tabindex="0" role="region" aria-label="${kacis(ad)}"><table><thead><tr>${bas}</tr></thead><tbody>${govde}</tbody></table></div>`;
+const baslikla = l => l.map(([ad, ipucu, sol]) => `<th scope="col"${sol ? ' style="text-align:left"' : ''}${ipucu ? ` title="${kacis(ipucu)}"` : ''}>${kacis(ad)}</th>`).join('');
+function ozelCiz(uygun) {
+  return sektorAdlari.map(ad => {
+    const l = uygun.filter(s => s.sektor === ad).sort((a, b) => b.pd - a.pd);
+    if (!l.length) return '';
+    const o = V.sektorOranlari[ad];
+    const orta = sektorler[ad].length > 1 ? '<tr class="grup"><td>Sektör medyanı</td>' + o.map(k => `<td>${duz(med(sektorler[ad].map(s => s.ozel[k])), V.oranlar[k][1])}</td>`).join('') + '</tr>' : '';
+    return `<h2 class="ozelbaslik">${kacis(ad)}</h2>` + kutu(ad, baslikla([['Hisse'], ...o.map(k => V.oranlar[k].slice(0, 1).concat(V.oranlar[k][2]))]),
+      orta + l.map(s => '<tr>' + hisse(s) + o.map(k => `<td>${duz(s.ozel[k], V.oranlar[k][1])}</td>`).join('') + '</tr>').join(''));
+  }).join('');
+}
+function liderCiz(uygun) {
+  const kr = Object.entries(V.kriterler);
+  const h = uygun.filter(s => s.lider).sort((a, b) => medyan[b.sektor].pd - medyan[a.sektor].pd).map(s => {
+    const puanli = sektorler[s.sektor].filter(x => x.puan != null);
+    const ikinci = puanli.filter(x => x !== s && x.netkar > 0).sort((a, b) => b.puan - a.puan)[0];
+    return `<tr><td><b>${kacis(s.sektor)}</b><span class="ad">${puanli.length} şirket puanlandı</span></td><td style="text-align:left"><button type="button" class="ac" data-ac="${kacis(s.kod)}">${kacis(s.kod)}</button><span class="ad" title="${kacis(s.ad)}">${kacis(s.ad)}</span></td><td><b>${say(s.puan, 0)}</b></td>`
+      + kr.map(([k]) => `<td>${duz(s.puanlar[k], 0)}</td>`).join('')
+      + `<td>${ikinci ? `${kacis(ikinci.kod)} (${say(ikinci.puan, 0)})` : YOK}</td><td>${duz(s.fk, 1)}</td><td>${duz(s.pddd, 2)}</td></tr>`;
+  }).join('');
+  return h ? kutu('Sektör liderleri', baslikla([['Sektör'], ['Lider', '', 1], ['Puan'], ...kr.map(([, v]) => [`${v[0]} (%${v[1]})`]), ['İkinci'], ['F/K'], ['PD/DD']]), h) : '';
 }
 function ciz() {
+  const sinir = sinirlar();
   const q = $('ara').value.trim().toLocaleLowerCase('tr'), sec = $('sektor').value;
-  const uygun = V.satirlar.filter(s => (!sec || s.sektor === sec) && (!q || (s.kod + ' ' + s.ad).toLocaleLowerCase('tr').includes(q)));
+  const uygun = V.satirlar.filter(s => (!sec || s.sektor === sec) && (!q || (s.kod + ' ' + s.ad).toLocaleLowerCase('tr').includes(q)) && sinir.every(f => f(s)));
+  $('filtreSayi').textContent = sinir.length ? ` (${sinir.length} açık)` : '';
+  $('sonuc').textContent = sinir.length || q || sec ? `${uygun.length} hisse uyuyor. Sektör medyanları filtreden etkilenmez.` : '';
+  for (const g of ['tablo', 'lider', 'ozel']) $(g).hidden = g !== gorunum;
+  $('gruplaEt').hidden = gorunum !== 'tablo';
+  if (gorunum === 'ozel') $('ozel').innerHTML = ozelCiz(uygun) || '<p>Eşleşen hisse yok.</p>';
+  if (gorunum === 'lider') $('lider').innerHTML = liderCiz(uygun) || '<p>Bu seçimde sektör lideri yok.</p>';
   let h = '';
   if ($('grupla').checked) {
-    for (const ad of Object.keys(sektorler).sort((a, b) => a.localeCompare(b, 'tr'))) {
+    for (const ad of sektorAdlari) {
       const l = uygun.filter(s => s.sektor === ad);
       if (l.length) h += grupSatiri(ad) + sirala(l).map(satir).join('');
     }
@@ -147,6 +276,46 @@ function ciz() {
   }
 }
 $('sektor').innerHTML += Object.keys(sektorler).sort((a, b) => a.localeCompare(b, 'tr')).map(a => `<option>${kacis(a)}</option>`).join('');
+document.querySelector('.sekme').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  gorunum = b.dataset.g;
+  for (const x of document.querySelectorAll('.sekme button')) x.setAttribute('aria-pressed', x === b);
+  ciz();
+};
+$('filtre').oninput = ciz;
+$('temizle').onclick = () => { for (const g of $('filtre').querySelectorAll('input')) g.type === 'checkbox' ? g.checked = false : g.value = ''; ciz(); };
+const gosterilenOranlar = new Set(Object.values(V.sektorOranlari).flat());
+$('oranAciklama').innerHTML = Object.entries(V.oranlar).filter(([k]) => gosterilenOranlar.has(k)).map(([, v]) => `<li><b>${kacis(v[0])}:</b> ${kacis(v[2])}</li>`).join('');
+const sonHaber = V.haberler.filter(h => YENI.has(h.kod) && Date.now() - new Date(h.goruldu) < 14 * 864e5);
+const mn = x => x == null ? '?' : say(x / 1e6, 0) + ' mn TL';
+if (sonHaber.length) $('haber').innerHTML = `<details class="haber" ${sonHaber.length < 6 ? 'open' : ''}><summary>Son 14 günde gelen bilançolar (${sonHaber.length})</summary><ul>` + sonHaber.map(h => `<li><b>${kacis(h.kod)}</b> ${kacis(h.donem)}: net kâr ${mn(h.kar)}, geçen yıl aynı dönem ${mn(h.gecen)}</li>`).join('') + '</ul></details>';
+const kapTarih = t => new Date(t.replace(' ', 'T')).toLocaleString('tr-TR', {day: 'numeric', month: 'long', weekday: 'short', hour: '2-digit', minute: '2-digit'});
+const kapSatir = b => `<li><a href="https://www.kap.org.tr/tr/Bildirim/${b.n}" target="_blank" rel="noopener">${kacis(b.o || b.k)}</a><small>${kapTarih(b.t)}${b.o ? ' · ' + kacis(b.k) : ''}${b.g ? ' · Gönderen: ' + kacis(b.g) : ''}</small></li>`;
+function kapBolumu(kod) {
+  const tum = '<p><a href="https://www.kap.org.tr/tr/bildirim-sorgu" target="_blank" rel="noopener">KAP’ta ara</a></p>';
+  if (V.kap.durum === 'baglanti') return `<p>${kacis(kod)} bildirimlerini KAP’ın kendi sayfasında arayabilirsin.</p>` + tum;
+  if (V.kap.durum === 'hata') return '<p>Son güncellemede KAP’a ulaşılamadı.</p>' + tum;
+  const l = V.kap.liste[kod] ?? [], onemli = l.filter(b => !b.r), rutin = l.filter(b => b.r);
+  return (onemli.length ? `<ul class="kap">${onemli.map(kapSatir).join('')}</ul>` : '<p>Bu hafta öne çıkan bildirim yok.</p>')
+    + (rutin.length ? `<details style="margin-top:12px"><summary>Rutin bildirimler (${rutin.length})</summary><ul class="kap">${rutin.map(kapSatir).join('')}</ul></details>` : '');
+}
+function detayAc(kod) {
+  const s = V.satirlar.find(x => x.kod === kod), m = medyan[s.sektor], ortak = [['fk', 'F/K', 1], ['pddd', 'PD/DD', 2], ['fdfavok', 'FD/FAVÖK', 1], ['roe', 'ROE %', 1], ['favokmarj', 'FAVÖK marjı %', 1], ['buyume', 'Reel büyüme %', 0], ['nbfavok', 'Net borç/FAVÖK', 1], ['temettu', 'Temettü %', 1]];
+  const cok = sektorler[s.sektor].length > 1;
+  const sat = (ad, d, o, h, ipucu) => d == null && o == null ? '' : `<tr><td${ipucu ? ` title="${kacis(ipucu)}"` : ''}>${kacis(ad)}</td><td><b>${d == null ? YOK : say(d, h)}</b></td><td>${cok ? duz(o, h) : YOK}</td></tr>`;
+  const oranlar = ortak.map(([k, ad, h]) => k === 'fk' && s.netkar <= 0 ? `<tr><td>F/K</td><td><b>zarar</b></td><td>${cok ? duz(m.fk, 1) : YOK}</td></tr>` : sat(ad, s[k], m[k], h)).join('')
+    + V.sektorOranlari[s.sektor].filter(k => !ortak.some(o => o[0] === k)).map(k => s.ozel[k] == null ? '' : sat(V.oranlar[k][0], s.ozel[k], med(sektorler[s.sektor].map(x => x.ozel[k])), V.oranlar[k][1], V.oranlar[k][2])).join('');
+  const puan = s.puan == null ? '' : `<h3>Sektör puanı: ${say(s.puan, 0)} / 100</h3><p>${Object.entries(V.kriterler).filter(([k]) => s.puanlar[k] != null).map(([k, v]) => `${v[0]} <b>${s.puanlar[k]}</b>`).join(' · ')}</p>`;
+  $('detayIc').innerHTML = `<div class="dbas"><div><h2 id="detayAd" style="margin:0">${kacis(s.kod)}${rozet(s)}</h2><p>${kacis(s.ad)} · ${kacis(s.sektor)}</p><p>${say(s.fiyat, 2)} TL ${renkli(s.degisim, 2)}% · piyasa değeri ${say(s.pd / 1e9, 1)} mlr TL</p></div><button type="button" class="duz" id="kapat">Kapat</button></div>`
+    + `<div class="dic"><h3>Son 1 haftanın KAP bildirimleri</h3>${kapBolumu(kod)}<h3>Sektörüne göre</h3><table><thead><tr><th scope="col" style="position:static;padding:7px 10px">Oran</th><th scope="col" style="position:static;padding:7px 10px">${kacis(s.kod)}</th><th scope="col" style="position:static;padding:7px 10px">Sektör medyanı</th></tr></thead><tbody>${oranlar}</tbody></table>${puan}<p class="alt">Bilanço dönemi ${kacis(s.donem)} · son 12 ay net kâr ${mn(s.netkar)}</p></div>`;
+  $('detay').showModal();
+  $('detay').scrollTop = 0;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ac]');
+  if (b) detayAc(b.dataset.ac);
+  else if (e.target.id === 'kapat' || e.target === $('detay')) $('detay').close();
+});
 $('ara').oninput = $('sektor').onchange = $('grupla').onchange = ciz;
 
 const gun = new Date(V.tarih + 'T18:10:00+03:00');
